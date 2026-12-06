@@ -251,40 +251,40 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
           SizedBox(
             width: 80,
             child: TextFormField(
+              key: ValueKey('${s.id}-w'),
               initialValue: s.weight == 0 ? '' : s.weight.toString(),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: 'váha'),
               onChanged: (v) {
                 s.weight = double.tryParse(v) ?? 0;
+                _updateSet(s);
               },
-              onEditingComplete: () => _updateSet(s),
-              onTapOutside: (_) => _updateSet(s),
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 70,
             child: TextFormField(
+              key: ValueKey('${s.id}-r'),
               initialValue: s.reps == 0 ? '' : s.reps.toString(),
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'reps'),
               onChanged: (v) {
                 s.reps = int.tryParse(v) ?? 0;
+                _updateSet(s);
               },
-              onEditingComplete: () => _updateSet(s),
-              onTapOutside: (_) => _updateSet(s),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: TextFormField(
+              key: ValueKey('${s.id}-n'),
               initialValue: s.note,
               decoration: const InputDecoration(labelText: 'poznámka'),
               onChanged: (v) {
                 s.note = v;
+                _updateSet(s);
               },
-              onEditingComplete: () => _updateSet(s),
-              onTapOutside: (_) => _updateSet(s),
             ),
           ),
           IconButton(
