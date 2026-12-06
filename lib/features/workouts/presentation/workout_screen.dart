@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
+import '../../exercises/data/exercise.dart';
 import '../data/set_entry.dart';
 import '../data/workout.dart';
 import '../data/workout_exercise.dart';
@@ -28,7 +29,7 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   }
 
   Future<void> _reload() async {
-    setState(() => _loading = true);
+    // Bez spinneru při každém reloadu, jinak se ztratí scroll pozice seznamu.
     final repo = ref.read(workoutRepositoryProvider);
     _workout = await repo.getWorkout(widget.workoutId);
     final items = await repo.getWorkoutExercises(widget.workoutId);
@@ -83,16 +84,7 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
     }
     final selected = await showDialog<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Výběr cviku'),
-        children: [
-          for (final e in exercises)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, e.id),
-              child: Text(e.name),
-            ),
-        ],
-      ),
+      builder: (ctx) => _ExercisePickerDialog(exercises),
     );
     if (selected != null) {
       await ref.read(workoutRepositoryProvider).addExerciseToWorkout(widget.workoutId, selected);
@@ -301,6 +293,84 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+const _foldMap = {
+  'á': 'a', 'č': 'c', 'ď': 'd', 'é': 'e', 'ě': 'e', 'í': 'i',
+  'ň': 'n', 'ó': 'o', 'ř': 'r', 'š': 's', 'ť': 't', 'ú': 'u',
+  'ů': 'u', 'ý': 'y', 'ž': 'z',
+};
+
+String _fold(String s) =>
+    s.toLowerCase().split('').map((c) => _foldMap[c] ?? c).join();
+
+class _ExercisePickerDialog extends StatefulWidget {
+  const _ExercisePickerDialog(this.exercises);
+  final List<Exercise> exercises;
+
+  @override
+  State<_ExercisePickerDialog> createState() => _ExercisePickerDialogState();
+}
+
+class _ExercisePickerDialogState extends State<_ExercisePickerDialog> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _fold(_search.text.trim());
+    final filtered = q.isEmpty
+        ? widget.exercises
+        : widget.exercises.where((e) => _fold(e.name).contains(q)).toList();
+    return AlertDialog(
+      title: const Text('Výběr cviku'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: MediaQuery.of(context).size.height * 0.55,
+        child: Column(
+          children: [
+            TextField(
+              controller: _search,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Hledat cvik',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: filtered.isEmpty
+                  ? const Center(child: Text('Nic nenalezeno'))
+                  : ListView(
+                      children: [
+                        for (final e in filtered)
+                          ListTile(
+                            title: Text(e.name),
+                            subtitle: e.muscleGroupName == null
+                                ? null
+                                : Text(e.muscleGroupName!),
+                            onTap: () => Navigator.pop(context, e.id),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Zrušit'),
+        ),
+      ],
     );
   }
 }
